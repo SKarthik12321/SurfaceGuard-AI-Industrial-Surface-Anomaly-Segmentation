@@ -11,3 +11,4 @@ build/
 dist/
 notebook/
 SurfaceGuard AI Project Report.pdf
+!docs/screenshots/*.png
