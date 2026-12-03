@@ -1,5 +1,7 @@
 # SurfaceGuard AI — Industrial Surface Anomaly Segmentation
 
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=SKarthik12321%2FSurfaceGuard-AI-Industrial-Surface-Anomaly-Segmentation&branch=main&mainModule=app.py)
+
 SurfaceGuard AI is a Streamlit application for interactive inspection of industrial
 surface images. It runs a four-class segmentation model and provides visual diagnostics,
 post-processing controls, and exportable inspection results.
