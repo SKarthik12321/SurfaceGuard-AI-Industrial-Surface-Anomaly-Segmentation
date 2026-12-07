@@ -8,16 +8,14 @@ import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
-import torch
 from PIL import Image
 
-from model import compute_gradcam, load_surfaceguard_model, predict_with_tta
 from surfaceguard_utils import (
     CLASS_COLORS_HEX,
     CLASS_LABELS,
@@ -58,6 +56,10 @@ from ui_assets import (
 )
 
 
+if TYPE_CHECKING:
+    import torch
+
+
 APP_DIR = Path(__file__).resolve().parent
 CHECKPOINT_DIR = APP_DIR / "ablation_bce"
 REPORT_PDF_PATH = APP_DIR / "SurfaceGuard AI Project Report.pdf"
@@ -81,6 +83,8 @@ inject_global_styles()
 
 
 def choose_device() -> torch.device:
+    import torch
+
     if torch.cuda.is_available():
         return torch.device("cuda")
     if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
@@ -90,12 +94,18 @@ def choose_device() -> torch.device:
 
 @st.cache_resource(show_spinner="Loading ResNet-34 U-Net checkpoint (ablation_bce)…")
 def get_model() -> tuple[torch.nn.Module, torch.device]:
+    import torch
+
+    from model import load_surfaceguard_model
+
     device = choose_device()
     model = load_surfaceguard_model(CHECKPOINT_DIR, device)
     return model, device
 
 
 def _image_to_tensor(gray: Image.Image, device: torch.device) -> torch.Tensor:
+    import torch
+
     pixel_values = np.asarray(gray, dtype=np.float32) / 255.0
     normalized = (pixel_values - PIXEL_MEAN) / PIXEL_STD
     return torch.from_numpy(normalized[None, None]).to(device)
@@ -108,6 +118,8 @@ def run_raw_inference(
 ) -> tuple[bytes, np.ndarray, np.ndarray, np.ndarray, bool, tuple[int, int], float]:
     """Decode, normalize, and run raw forward pass (cached separately from post-processing)."""
     gray, resized, original_size = decode_image(image_bytes)
+    from model import predict_with_tta
+
     model, device = get_model()
     tensor = _image_to_tensor(gray, device)
 
@@ -128,6 +140,8 @@ def run_raw_inference(
 @st.cache_data(show_spinner=False, max_entries=24)
 def run_gradcam_map(image_bytes: bytes, class_idx: int, target_head: str) -> np.ndarray:
     gray, _, _ = decode_image(image_bytes)
+    from model import compute_gradcam
+
     model, device = get_model()
     tensor = _image_to_tensor(gray, device)
     cam = compute_gradcam(model, tensor, class_idx=class_idx, target_head=target_head)
@@ -1096,9 +1110,10 @@ def render_feedback_log() -> None:
 
 def main() -> None:
     init_session_state()
-    _, device = get_model()
-    device_label = f"{str(device).upper()} Inference"
-    render_hero(device_label=device_label, model_status="ablation_bce Ready")
+    render_hero(
+        device_label="Device selected on first run",
+        model_status="Model loads on first analysis",
+    )
 
     workspace = st.segmented_control(
         "Workspace",

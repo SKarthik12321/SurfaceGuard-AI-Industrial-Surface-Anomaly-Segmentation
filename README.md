@@ -60,9 +60,10 @@ python -m streamlit run app.py
 Open the local URL printed by Streamlit (typically <http://localhost:8501>). Upload an
 inspection image, tune the controls as needed, and select **Analyze surface**.
 
-The first model load reconstructs a temporary PyTorch checkpoint from the included
-`ablation_bce/` directory. Inference uses CUDA when available, Apple MPS when available,
-and otherwise CPU.
+The app's interface starts without loading PyTorch or the model checkpoint. The model is
+loaded and cached when the first image is analyzed; that first inference reconstructs a
+temporary PyTorch checkpoint from the included `ablation_bce/` directory. Inference uses
+CUDA when available, Apple MPS when available, and otherwise CPU.
 
 ## Deploy on Streamlit Community Cloud
 
@@ -82,8 +83,9 @@ GitHub.
 
 - The checkpoint is approximately 94 MB across multiple files. Keep every file under
   GitHub's 100 MB per-file limit and commit the full checkpoint directory.
-- PyTorch and torchvision are the largest dependencies; initial cloud builds and
-  cold starts can take several minutes.
+- PyTorch and torchvision are the largest dependencies, so initial cloud builds can take
+  several minutes. The model itself loads on the first inference rather than blocking the
+  initial app screen.
 - Uploaded images are sent to and processed by the hosting server. Do not submit
   confidential inspection images unless the hosting environment is approved for them.
 - Set secrets only in the hosting provider's secret manager. Do not commit credentials
